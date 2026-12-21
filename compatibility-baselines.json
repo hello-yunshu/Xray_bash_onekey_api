@@ -180,6 +180,25 @@
         "installerRef": "e741a4f56d368afbb9e5be3361b40c4552d3710d",
         "installerSha256": "7f70c95f6b418da8b4f4883343d602964915e28748993870fd554383afdbe555"
       }
+    },
+    {
+      "version": "3.3.7",
+      "tag": "v3.3.7",
+      "commit": "380175139a0cae4bcad6f4ce4e0bd3b9006a87fc",
+      "installSha256": "9341cd58e5656fe6a16f73e6ab2caafff1771c9b78d3ee43047f585c09c6cc22",
+      "scenarios": [
+        "direct",
+        "shell-first",
+        "reinstall",
+        "failure-recovery",
+        "restart-recovery",
+        "fallback"
+      ],
+      "initial": {
+        "xrayVersion": "26.3.27",
+        "installerRef": "e741a4f56d368afbb9e5be3361b40c4552d3710d",
+        "installerSha256": "7f70c95f6b418da8b4f4883343d602964915e28748993870fd554383afdbe555"
+      }
     }
   ],
   "trustedInitials": [
