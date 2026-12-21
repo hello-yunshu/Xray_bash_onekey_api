@@ -154,8 +154,30 @@ jobs:
           export XRAY_CANDIDATE_INSTALLER_SHA256="${XRAY_CANDIDATE_INSTALLER_SHA256:-$(jq -r .xray_installer_sha256 "$XRAY_VERSIONS_FILE")}"
           if [[ -n "$CANDIDATE_TESTED_VERSION" ]]; then
             [[ "$CANDIDATE_TESTED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-            jq --arg v "$CANDIDATE_TESTED_VERSION" '.xray_tested_version = $v' "$XRAY_VERSIONS_FILE" > "$RUNNER_TEMP/qualification-versions.json"
+            # Released shells from 3.3.7 on verify metadata_signature over the
+            # canonical JSON, so rewriting xray_tested_version invalidates the
+            # production signature. Re-sign the qualification-only copy with a
+            # throwaway Ed25519 key and hand the matching public key to the
+            # scripts through the documented qualification override.
+            openssl genpkey -algorithm ed25519 \
+              -out "$RUNNER_TEMP/qualification-versions.key" >/dev/null 2>&1
+            openssl pkey -in "$RUNNER_TEMP/qualification-versions.key" -pubout \
+              -out "$RUNNER_TEMP/qualification-versions.pub" >/dev/null 2>&1
+            jq --arg v "$CANDIDATE_TESTED_VERSION" \
+              'del(.metadata_signature) | .xray_tested_version = $v' \
+              "$XRAY_VERSIONS_FILE" > "$RUNNER_TEMP/qualification-versions.unsigned.json"
+            canonical=$(jq -cS 'del(.metadata_signature)' "$RUNNER_TEMP/qualification-versions.unsigned.json")
+            printf '%s' "$canonical" > "$RUNNER_TEMP/qualification-versions.message"
+            openssl pkeyutl -sign -inkey "$RUNNER_TEMP/qualification-versions.key" -rawin \
+              -in "$RUNNER_TEMP/qualification-versions.message" \
+              -out "$RUNNER_TEMP/qualification-versions.sig"
+            qualification_signature=$(openssl enc -base64 -A -in "$RUNNER_TEMP/qualification-versions.sig")
+            jq --arg v "$CANDIDATE_TESTED_VERSION" --arg sig "ed25519:${qualification_signature}" \
+              '.xray_tested_version = $v | .metadata_signature = $sig' \
+              "$XRAY_VERSIONS_FILE" > "$RUNNER_TEMP/qualification-versions.json"
             export XRAY_VERSIONS_FILE="$RUNNER_TEMP/qualification-versions.json"
+            export XRAY_QUALIFICATION_MODE=1
+            export IDLELEO_VERSIONS_PUBKEY_FILE="$RUNNER_TEMP/qualification-versions.pub"
           fi
           if [[ "$EVENT_NAME" == pull_request && "$CALLER_WORKFLOW" == 'Qualify legacy shell upgrades (evidence only)' && "$BASELINE_VERSION" == 3.2.9 && "$UPGRADE_SCENARIO" =~ ^(fresh|direct|reinstall|fallback)$ ]]; then
             log=$(mktemp)
