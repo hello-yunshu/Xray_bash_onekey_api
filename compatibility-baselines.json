@@ -6,7 +6,7 @@
     {
       "version": "3.2.9",
       "tag": "v3.2.9",
-      "commit": "81144f022977b8bba800b96a5afbbd1a2117238d",
+      "commit": "9d996356b709ea981d412aeb671713468340b954",
       "installSha256": "1e6684691d864d5504c6084e8d0261a1bc9efb9acefd385ace44f18a83f4d5a2",
       "scenarios": [
         "shell-first",
